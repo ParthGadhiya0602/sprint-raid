@@ -18,7 +18,9 @@ export function scoreRiskHunter(input: {
   const points: Record<string, number> = {};
   const guessers = Object.keys(guesses).filter((id) => id !== hunterId);
   const correct = guessers.filter((id) => guesses[id] === hunterId);
-  if (riskWasReal && correct.length < guessers.length / 2) points[hunterId] = HUNTER_BONUS;
+  // Nobody caught the hunter (incl. no guesses at all) or fewer than half did.
+  const escaped = correct.length === 0 || correct.length < guessers.length / 2;
+  if (riskWasReal && escaped) points[hunterId] = HUNTER_BONUS;
   for (const id of correct) points[id] = CORRECT_GUESS_BONUS;
   return points;
 }
