@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: sr
+      POSTGRES_PASSWORD: sr
+      POSTGRES_DB: sprint_raid
+    ports:
+      - "5433:5432"
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./apps/server/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sr -d sprint_raid"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  server:
+    build: { context: ., dockerfile: apps/server/Dockerfile }
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://sr:sr@db:5432/sprint_raid
+      PORT: "4100"
+      WEB_ORIGIN: http://localhost:3100
+    ports:
+      - "4100:4100"
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    depends_on: [server]
+    ports:
+      - "3100:3000"
+volumes:
+  dbdata:
