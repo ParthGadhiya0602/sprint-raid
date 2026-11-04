@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono, Oswald } from 'next/font/google';
+// Fonts are bundled from npm (no network at build time, works in Docker).
+import '@fontsource-variable/oswald';
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
-
-const oswald = Oswald({ variable: '--font-oswald', subsets: ['latin'], weight: ['500', '600', '700'] });
-const inter = Inter({ variable: '--font-inter', subsets: ['latin'] });
-const jetbrains = JetBrains_Mono({ variable: '--font-jetbrains', subsets: ['latin'], weight: ['500', '700', '800'] });
 
 export const metadata: Metadata = {
   title: 'Sprint Raid',
@@ -13,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${oswald.variable} ${inter.variable} ${jetbrains.variable}`}>
+    <html lang="en">
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

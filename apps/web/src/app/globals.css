@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
-/* Fonts come from next/font variables set on <html> in layout.tsx. */
+/* Fonts are bundled via @fontsource-variable packages imported in layout.tsx. */
 @theme inline {
-  --font-display: var(--font-oswald), "Oswald", sans-serif;
-  --font-sans: var(--font-inter), "Inter", sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", monospace;
+  --font-display: "Oswald Variable", "Oswald", sans-serif;
+  --font-sans: "Inter Variable", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", monospace;
 }
 
 @theme {
