@@ -14,7 +14,7 @@ import { VoteSpread } from './VoteSpread';
 export function HostRevealed({ room, actions }: HostPhaseProps) {
   const votes = room.votes ?? {};
   const stats = new VoteStats(votes, room.scaleId);
-  const [points, setPoints] = useState(() => stats.mostCommon ?? stats.numericCards[0]);
+  const [points, setPoints] = useState(() => stats.suggestedPoints ?? stats.numericCards[0]);
   const split = stats.canShowdown(room.threshold, room.showdownsUsed);
   return (
     <>

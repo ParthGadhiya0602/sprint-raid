@@ -37,15 +37,19 @@ export class VoteStats {
     return showdownsUsed < MAX_SHOWDOWNS && shouldShowdown(list, this.scaleId, threshold);
   }
 
-  /** Most common numeric vote, ties go to the higher card; null with no numeric votes. */
-  get mostCommon(): Card | null {
+  /**
+   * Default agreed points: the card most people chose when one card clearly leads;
+   * otherwise the median vote (upper median), so a lone outlier never becomes the default.
+   */
+  get suggestedPoints(): Card | null {
+    if (this.numeric.length === 0) return null;
     const counts = new Map<number, number>();
     for (const n of this.numeric) counts.set(n.idx, (counts.get(n.idx) ?? 0) + 1);
-    let best: { idx: number; count: number } | null = null;
-    for (const [idx, count] of counts) {
-      if (!best || count > best.count || (count === best.count && idx > best.idx)) best = { idx, count };
-    }
-    return best ? this.numericCards[best.idx] : null;
+    const top = Math.max(...counts.values());
+    const leaders = [...counts].filter(([, c]) => c === top);
+    if (top > 1 && leaders.length === 1) return this.numericCards[leaders[0][0]];
+    const sorted = this.numeric.map((n) => n.idx).sort((a, b) => a - b);
+    return this.numericCards[sorted[Math.floor(sorted.length / 2)]];
   }
 
   /** Numeric cards of the scale, in order (what can be agreed). */
