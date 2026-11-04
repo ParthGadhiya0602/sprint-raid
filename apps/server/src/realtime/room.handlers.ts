@@ -1,118 +1,127 @@
 import type { Server } from 'socket.io';
 import { RoomError, type RoomEvent } from '@sprint-raid/game';
-import * as rosterService from '../modules/roster/roster.service';
-import * as teamService from '../modules/teams/team.service';
+import type { RosterService } from '../modules/roster/roster.service';
+import type { TeamService } from '../modules/teams/team.service';
 import type { RoomRegistry } from './room-registry';
 import type { RoomService } from './room.service';
 import type { Clock, FacilitatorAction, RoomSocket } from './room.types';
 
 type Payload = Record<string, unknown>;
 
-/** Wraps a handler: RoomError goes back to the sender, anything else is logged. */
-function on(socket: RoomSocket, event: string, fn: (payload: Payload) => Promise<void>) {
-  socket.on(event, (payload: unknown) => {
-    fn((payload ?? {}) as Payload).catch((err) => {
-      if (err instanceof RoomError) return void socket.emit('err', { message: err.message });
-      console.error(event, err);
-      socket.emit('err', { message: 'Something went wrong' });
+/** Socket events -> room service. Every handler reports failures back to the sender. */
+export class RoomHandlers {
+  constructor(
+    private readonly io: Server,
+    private readonly rooms: RoomService,
+    private readonly registry: RoomRegistry,
+    private readonly clock: Clock,
+    private readonly roster: RosterService,
+    private readonly teams: TeamService,
+  ) {}
+
+  register(): void {
+    this.io.on('connection', (raw) => {
+      const socket = raw as RoomSocket;
+      this.on(socket, 'join', (p) => this.join(socket, p));
+      this.on(socket, 'facilitator:join', (p) => this.facilitatorJoin(socket, p));
+      this.on(socket, 'vote', (p) => this.asMember(socket, (memberId) => ({ type: 'vote', memberId, card: String(p.card) })));
+      this.on(socket, 'clearVote', () => this.asMember(socket, (memberId) => ({ type: 'clearVote', memberId })));
+      this.on(socket, 'hunter:risk', (p) => this.asMember(socket, (memberId) => ({ type: 'hunterRisk', memberId, text: String(p.text ?? '') })));
+      this.on(socket, 'hunter:guess', (p) => this.asMember(socket, (memberId) => ({ type: 'hunterGuess', memberId, guessId: String(p.guessId) })));
+      this.on(socket, 'fac:action', (p) => this.facilitatorAction(socket, p as unknown as FacilitatorAction));
+      socket.on('disconnect', () => void this.disconnect(socket));
     });
-  });
-}
-
-function requireMember(socket: RoomSocket) {
-  const { code, memberId } = socket.data;
-  if (!code || !memberId) throw new RoomError('Join the room first');
-  return { code, memberId };
-}
-
-function toRoomEvent(action: FacilitatorAction, clock: Clock): RoomEvent {
-  switch (action.type) {
-    case 'startStory': return { type: 'startStory', storyIdx: Number(action.storyIdx), rng: clock.rng };
-    case 'startShowdown': return { type: 'startShowdown', now: clock.now(), rng: clock.rng };
-    case 'nextSpeaker': return { type: 'nextSpeaker', now: clock.now() };
-    case 'agree': return { type: 'agree', points: String(action.points) };
-    case 'endSession': return { type: 'endSession', riskWasReal: !!action.riskWasReal };
-    case 'reveal':
-    case 'endShowdown':
-    case 'park':
-    case 'openHunterGuess':
-      return { type: action.type };
-    default:
-      throw new RoomError('Unknown action');
   }
-}
 
-export function registerRoomHandlers(io: Server, rooms: RoomService, registry: RoomRegistry, clock: Clock) {
-  io.on('connection', (raw) => {
-    const socket = raw as RoomSocket;
-
-    on(socket, 'join', async ({ code: rawCode, memberId: rawMemberId }) => {
-      const code = String(rawCode ?? '').toUpperCase();
-      const memberId = String(rawMemberId ?? '');
-      await registry.run(code, async () => {
-        const room = await rooms.load(code);
-        const member = await rosterService.findMember(room.facilitatorSocketKey, memberId);
-        if (!member) throw new RoomError('Pick your name from the team roster');
-        const holder = registry.socketFor(code, memberId);
-        if (holder && holder !== socket.id && io.sockets.sockets.get(holder)?.connected) {
-          throw new RoomError('This name is already in the game on another device');
+  /** RoomError goes back to the sender as `err`; anything unexpected is logged and reported generically. */
+  private on(socket: RoomSocket, event: string, handler: (payload: Payload) => Promise<void>): void {
+    socket.on(event, async (payload: unknown) => {
+      try {
+        await handler((payload ?? {}) as Payload);
+      } catch (err) {
+        if (err instanceof RoomError) {
+          socket.emit('err', { message: err.message });
+          return;
         }
-        registry.bindMember(code, memberId, socket.id);
-        socket.data = { code, memberId, isFacilitator: false };
-        await socket.join(code);
-        await rooms.apply(code, { type: 'join', memberId, name: member.name });
+        console.error(`[socket ${socket.id}] ${event} failed`, err);
+        socket.emit('err', { message: 'Something went wrong' });
+      }
+    });
+  }
+
+  private async join(socket: RoomSocket, { code: rawCode, memberId: rawMemberId }: Payload): Promise<void> {
+    const code = String(rawCode ?? '').toUpperCase();
+    const memberId = String(rawMemberId ?? '');
+    await this.registry.run(code, async () => {
+      const room = await this.rooms.load(code);
+      const member = await this.roster.findMember(room.facilitatorSocketKey, memberId);
+      if (!member) throw new RoomError('Pick your name from the team roster');
+      const holder = this.registry.socketFor(code, memberId);
+      if (holder && holder !== socket.id && this.io.sockets.sockets.get(holder)?.connected) {
+        throw new RoomError('This name is already in the game on another device');
+      }
+      this.registry.bindMember(code, memberId, socket.id);
+      socket.data = { code, memberId, isFacilitator: false };
+      await socket.join(code);
+      await this.rooms.apply(code, { type: 'join', memberId, name: member.name });
+    });
+  }
+
+  private async facilitatorJoin(socket: RoomSocket, { code: rawCode, teamId, key }: Payload): Promise<void> {
+    const code = String(rawCode ?? '').toUpperCase();
+    await this.registry.run(code, async () => {
+      const room = await this.rooms.load(code);
+      const valid = room.facilitatorSocketKey === String(teamId)
+        && (await this.teams.verifyFacilitator(String(teamId), String(key ?? '')));
+      if (!valid) throw new RoomError('Facilitator key not valid for this room');
+      socket.data = { code, isFacilitator: true };
+      await socket.join(code);
+      await this.rooms.broadcast(code);
+    });
+  }
+
+  private async asMember(socket: RoomSocket, toEvent: (memberId: string) => RoomEvent): Promise<void> {
+    const { code, memberId } = socket.data;
+    if (!code || !memberId) throw new RoomError('Join the room first');
+    await this.registry.run(code, () => this.rooms.apply(code, toEvent(memberId)));
+  }
+
+  private async facilitatorAction(socket: RoomSocket, action: FacilitatorAction): Promise<void> {
+    const { code, isFacilitator } = socket.data;
+    if (!code || !isFacilitator) throw new RoomError('Facilitator only');
+    const event = this.toRoomEvent(action);
+    await this.registry.run(code, () => this.rooms.apply(code, event));
+  }
+
+  private async disconnect(socket: RoomSocket): Promise<void> {
+    const { code, memberId } = socket.data;
+    if (!code || !memberId) return;
+    try {
+      await this.registry.run(code, async () => {
+        if (this.registry.socketFor(code, memberId) !== socket.id) return; // replaced by a newer socket
+        this.registry.unbindMember(code, memberId);
+        if (this.registry.get(code)) await this.rooms.apply(code, { type: 'disconnect', memberId });
       });
-    });
+    } catch (err) {
+      // The socket is gone; nobody to report to.
+      console.error(`[room ${code}] disconnect of ${memberId} failed`, err);
+    }
+  }
 
-    on(socket, 'facilitator:join', async ({ code: rawCode, teamId, key }) => {
-      const code = String(rawCode ?? '').toUpperCase();
-      await registry.run(code, async () => {
-        const room = await rooms.load(code);
-        const ok = room.facilitatorSocketKey === String(teamId) && (await teamService.verifyFacilitator(String(teamId), String(key ?? '')));
-        if (!ok) throw new RoomError('Facilitator key not valid for this room');
-        socket.data = { code, isFacilitator: true };
-        await socket.join(code);
-        await rooms.broadcast(code);
-      });
-    });
-
-    on(socket, 'vote', async ({ card }) => {
-      const { code, memberId } = requireMember(socket);
-      await registry.run(code, () => rooms.apply(code, { type: 'vote', memberId, card: String(card) }));
-    });
-
-    on(socket, 'clearVote', async () => {
-      const { code, memberId } = requireMember(socket);
-      await registry.run(code, () => rooms.apply(code, { type: 'clearVote', memberId }));
-    });
-
-    on(socket, 'hunter:risk', async ({ text }) => {
-      const { code, memberId } = requireMember(socket);
-      await registry.run(code, () => rooms.apply(code, { type: 'hunterRisk', memberId, text: String(text ?? '') }));
-    });
-
-    on(socket, 'hunter:guess', async ({ guessId }) => {
-      const { code, memberId } = requireMember(socket);
-      await registry.run(code, () => rooms.apply(code, { type: 'hunterGuess', memberId, guessId: String(guessId) }));
-    });
-
-    on(socket, 'fac:action', async (payload) => {
-      const { code, isFacilitator } = socket.data;
-      if (!code || !isFacilitator) throw new RoomError('Facilitator only');
-      const event = toRoomEvent(payload as unknown as FacilitatorAction, clock);
-      await registry.run(code, () => rooms.apply(code, event));
-    });
-
-    socket.on('disconnect', () => {
-      const { code, memberId } = socket.data;
-      if (!code || !memberId) return;
-      void registry
-        .run(code, async () => {
-          if (registry.socketFor(code, memberId) !== socket.id) return; // replaced by a newer socket
-          registry.unbindMember(code, memberId);
-          if (registry.get(code)) await rooms.apply(code, { type: 'disconnect', memberId });
-        })
-        .catch((err) => console.error('disconnect', err));
-    });
-  });
+  private toRoomEvent(action: FacilitatorAction): RoomEvent {
+    switch (action?.type) {
+      case 'startStory': return { type: 'startStory', storyIdx: Number(action.storyIdx), rng: this.clock.rng };
+      case 'startShowdown': return { type: 'startShowdown', now: this.clock.now(), rng: this.clock.rng };
+      case 'nextSpeaker': return { type: 'nextSpeaker', now: this.clock.now() };
+      case 'agree': return { type: 'agree', points: String(action.points) };
+      case 'endSession': return { type: 'endSession', riskWasReal: !!action.riskWasReal };
+      case 'reveal':
+      case 'endShowdown':
+      case 'park':
+      case 'openHunterGuess':
+        return { type: action.type };
+      default:
+        throw new RoomError('Unknown action');
+    }
+  }
 }

@@ -1,11 +1,21 @@
 import { Router } from 'express';
-import { loadTeam, requireFacilitator } from '../../middleware/team-access';
-import * as sessionController from './session.controller';
+import type { TeamAccessMiddleware } from '../../middleware/team-access.middleware';
+import type { SessionController } from './session.controller';
 
-/** Mounted at /teams/:teamId/sessions. Facilitator only. */
-export const teamSessionRoutes = Router({ mergeParams: true });
-teamSessionRoutes.post('/', loadTeam, requireFacilitator, sessionController.create);
+/** Mounted at /api/teams/:teamId/sessions. Facilitator only. */
+export class TeamSessionRoutes {
+  readonly router = Router({ mergeParams: true });
 
-/** Mounted at /sessions. Public. */
-export const sessionRoutes = Router();
-sessionRoutes.get('/:code', sessionController.getByCode);
+  constructor(controller: SessionController, access: TeamAccessMiddleware) {
+    this.router.post('/', access.loadTeam, access.requireFacilitator, controller.create);
+  }
+}
+
+/** Mounted at /api/sessions. Public. */
+export class SessionRoutes {
+  readonly router = Router();
+
+  constructor(controller: SessionController) {
+    this.router.get('/:code', controller.getByCode);
+  }
+}

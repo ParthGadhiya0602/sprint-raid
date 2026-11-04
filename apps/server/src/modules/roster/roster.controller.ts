@@ -1,14 +1,26 @@
-import type { Request, Response } from 'express';
-import type { TeamLocals } from '../../middleware/team-access';
-import { parse } from '../../shared/validation';
+import type { NextFunction, Request, Response } from 'express';
+import type { TeamLocals } from '../../middleware/team-access.middleware';
+import { parseOrThrow } from '../../shared/validation';
 import { addMemberBody } from './roster.schemas';
-import * as rosterService from './roster.service';
+import type { RosterService } from './roster.service';
 
-export async function list(_req: Request, res: Response<unknown, TeamLocals>) {
-  res.json(await rosterService.listMembers(res.locals.team.id));
-}
+export class RosterController {
+  constructor(private readonly roster: RosterService) {}
 
-export async function add(req: Request, res: Response<unknown, TeamLocals>) {
-  const { name } = parse(addMemberBody, req.body);
-  res.status(201).json(await rosterService.addMember(res.locals.team.id, name));
+  list = async (_req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      res.json(await this.roster.list(res.locals.team.id));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  add = async (req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      const { name } = parseOrThrow(addMemberBody, req.body);
+      res.status(201).json(await this.roster.add(res.locals.team.id, name));
+    } catch (err) {
+      next(err);
+    }
+  };
 }

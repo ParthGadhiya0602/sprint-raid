@@ -1,12 +1,11 @@
 import { Router } from 'express';
-import { sql } from '../../db/client';
+import type { HealthController } from './health.controller';
 
-export const healthRoutes = Router();
-healthRoutes.get('/', async (_req, res) => {
-  try {
-    await sql`select 1`;
-    res.json({ ok: true, db: true });
-  } catch {
-    res.status(503).json({ ok: false, db: false });
+/** Mounted at /api/health. */
+export class HealthRoutes {
+  readonly router = Router();
+
+  constructor(controller: HealthController) {
+    this.router.get('/', controller.check);
   }
-});
+}

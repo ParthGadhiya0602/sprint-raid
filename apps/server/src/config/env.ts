@@ -9,5 +9,12 @@ const schema = z.object({
 
 export type Env = z.infer<typeof schema>;
 
-/** Parsed once at startup; a bad value fails fast with a clear message. */
-export const env: Env = schema.parse(process.env);
+/** Validates process.env; a bad value fails fast with every problem listed. */
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const result = schema.safeParse(source);
+  if (!result.success) {
+    const problems = result.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Invalid environment: ${problems}`);
+  }
+  return result.data;
+}

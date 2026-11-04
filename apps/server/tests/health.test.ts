@@ -1,12 +1,14 @@
 import { afterAll, expect, test } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../src/app';
-import { sql } from '../src/db/client';
+import { App } from '../src/app';
+import { loadEnv } from '../src/config/env';
+import { Container } from '../src/container';
 
-afterAll(() => sql.end());
+const container = new Container(loadEnv());
+afterAll(() => container.db.close());
 
 test('GET /api/health reports db ok', async () => {
-  const res = await request(createApp()).get('/api/health');
+  const res = await request(new App(container).express).get('/api/health');
   expect(res.status).toBe(200);
   expect(res.body).toEqual({ ok: true, db: true });
 });

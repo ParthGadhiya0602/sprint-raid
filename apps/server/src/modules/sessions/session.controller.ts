@@ -1,16 +1,28 @@
-import type { Request, Response } from 'express';
-import type { TeamLocals } from '../../middleware/team-access';
-import { parse } from '../../shared/validation';
+import type { NextFunction, Request, Response } from 'express';
+import type { TeamLocals } from '../../middleware/team-access.middleware';
+import { parseOrThrow } from '../../shared/validation';
 import { createSessionBody } from './session.schemas';
-import * as sessionService from './session.service';
+import type { SessionService } from './session.service';
 
-export async function create(req: Request, res: Response<unknown, TeamLocals>) {
-  const { threshold } = parse(createSessionBody, req.body ?? {});
-  res.status(201).json(await sessionService.createSession(res.locals.team.id, threshold));
-}
+export class SessionController {
+  constructor(private readonly sessions: SessionService) {}
 
-/** Public lookup used by the join page. */
-export async function getByCode(req: Request<{ code: string }>, res: Response) {
-  const s = await sessionService.getByCodeOrThrow(req.params.code);
-  res.json({ teamId: s.teamId, scaleId: s.scaleId, ended: !!s.endedAt });
+  create = async (req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      const { threshold } = parseOrThrow(createSessionBody, req.body ?? {});
+      res.status(201).json(await this.sessions.create(res.locals.team.id, threshold));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  /** Public lookup used by the join page. */
+  getByCode = async (req: Request<{ code: string }>, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const s = await this.sessions.getByCodeOrThrow(req.params.code);
+      res.json({ teamId: s.teamId, scaleId: s.scaleId, ended: !!s.endedAt });
+    } catch (err) {
+      next(err);
+    }
+  };
 }

@@ -1,39 +1,51 @@
 import { randomInt } from 'node:crypto';
 import { generateRoomCode } from '@sprint-raid/game';
 import { NotFoundError } from '../../shared/http-errors';
-import * as resultRepository from './result.repository';
-import * as sessionRepository from './session.repository';
+import type { HunterResult, ResultRepository, StoryResult } from './result.repository';
+import { DuplicateRoomCodeError, type Session, type SessionRepository } from './session.repository';
 
-export type Session = sessionRepository.SessionRow;
-export type { HunterResult, StoryResult } from './result.repository';
+export class SessionService {
+  private static readonly MAX_CODE_ATTEMPTS = 5;
 
-const cryptoRng = () => randomInt(0, 2 ** 32) / 2 ** 32;
-const MAX_CODE_ATTEMPTS = 5;
+  constructor(
+    private readonly sessions: SessionRepository,
+    private readonly results: ResultRepository,
+  ) {}
 
-export async function createSession(teamId: string, threshold: number): Promise<{ sessionId: string; code: string }> {
-  for (let attempt = 0; attempt < MAX_CODE_ATTEMPTS; attempt++) {
-    const code = generateRoomCode(cryptoRng);
-    try {
-      return { sessionId: await sessionRepository.insert(teamId, code, threshold), code };
-    } catch (err) {
-      if ((err as { code?: string }).code !== '23505') throw err; // unique violation: try another code
+  async create(teamId: string, threshold: number): Promise<{ sessionId: string; code: string }> {
+    for (let attempt = 1; attempt <= SessionService.MAX_CODE_ATTEMPTS; attempt++) {
+      const code = generateRoomCode(SessionService.cryptoRng);
+      try {
+        return { sessionId: await this.sessions.insert(teamId, code, threshold), code };
+      } catch (err) {
+        // Recoverable: the code is taken, try another. Anything else is a real failure.
+        if (!(err instanceof DuplicateRoomCodeError)) throw err;
+      }
     }
+    throw new Error(`Could not allocate a free room code after ${SessionService.MAX_CODE_ATTEMPTS} attempts`);
   }
-  throw new Error('Could not allocate a room code');
-}
 
-export const findByCode = (code: string) => sessionRepository.findByCode(code.toUpperCase());
+  findByCode(code: string): Promise<Session | null> {
+    return this.sessions.findByCode(code.toUpperCase());
+  }
 
-export async function getByCodeOrThrow(code: string): Promise<Session> {
-  const session = await findByCode(code);
-  if (!session) throw new NotFoundError('Room not found');
-  return session;
-}
+  async getByCodeOrThrow(code: string): Promise<Session> {
+    const session = await this.findByCode(code);
+    if (!session) throw new NotFoundError('Room not found');
+    return session;
+  }
 
-export const saveStoryResult = resultRepository.saveStoryResult;
+  saveStoryResult(result: StoryResult): Promise<void> {
+    return this.results.saveStoryResult(result);
+  }
 
-/** Ends a session, recording the Risk Hunter outcome when there was one. */
-export async function finishSession(sessionId: string, hunter: Omit<resultRepository.HunterResult, 'sessionId'> | null) {
-  if (hunter) await resultRepository.saveHunterResultAndEnd({ sessionId, ...hunter });
-  else await sessionRepository.markEnded(sessionId);
+  /** Ends a session, recording the Risk Hunter outcome when there was one. */
+  async finish(sessionId: string, hunter: Omit<HunterResult, 'sessionId'> | null): Promise<void> {
+    if (hunter) await this.results.saveHunterResultAndEnd({ sessionId, ...hunter });
+    else await this.sessions.markEnded(sessionId);
+  }
+
+  private static cryptoRng(): number {
+    return randomInt(0, 2 ** 32) / 2 ** 32;
+  }
 }

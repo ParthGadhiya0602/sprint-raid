@@ -1,11 +1,18 @@
 import { isUuid } from '../../shared/ids';
-import * as rosterRepository from './roster.repository';
+import type { RosterMember, RosterRepository } from './roster.repository';
 
-export type RosterMember = rosterRepository.RosterMember;
+export class RosterService {
+  constructor(private readonly roster: RosterRepository) {}
 
-export const addMember = (teamId: string, name: string) => rosterRepository.upsertMember(teamId, name);
-export const listMembers = (teamId: string) => rosterRepository.listMembers(teamId);
+  add(teamId: string, name: string): Promise<RosterMember> {
+    return this.roster.upsert(teamId, name);
+  }
 
-export async function findMember(teamId: string, memberId: string): Promise<RosterMember | null> {
-  return isUuid(memberId) ? rosterRepository.findMember(teamId, memberId) : null;
+  list(teamId: string): Promise<RosterMember[]> {
+    return this.roster.listByTeam(teamId);
+  }
+
+  async findMember(teamId: string, memberId: string): Promise<RosterMember | null> {
+    return isUuid(memberId) ? this.roster.findInTeam(teamId, memberId) : null;
+  }
 }

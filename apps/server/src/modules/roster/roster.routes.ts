@@ -1,9 +1,14 @@
 import { Router } from 'express';
-import { loadTeam } from '../../middleware/team-access';
-import * as rosterController from './roster.controller';
+import type { TeamAccessMiddleware } from '../../middleware/team-access.middleware';
+import type { RosterController } from './roster.controller';
 
-/** Mounted at /teams/:teamId/roster. Public: players pick or add their own name. */
-export const rosterRoutes = Router({ mergeParams: true });
-rosterRoutes.use(loadTeam);
-rosterRoutes.get('/', rosterController.list);
-rosterRoutes.post('/', rosterController.add);
+/** Mounted at /api/teams/:teamId/roster. Public: players pick or add their own name. */
+export class RosterRoutes {
+  readonly router = Router({ mergeParams: true });
+
+  constructor(controller: RosterController, access: TeamAccessMiddleware) {
+    this.router.use(access.loadTeam);
+    this.router.get('/', controller.list);
+    this.router.post('/', controller.add);
+  }
+}

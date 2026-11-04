@@ -1,12 +1,28 @@
-import express from 'express';
-import { errorHandler, notFoundHandler } from './middleware/error-handler';
-import { apiRouter } from './routes';
+import express, { Router, type Express } from 'express';
+import type { Container } from './container';
 
-export function createApp() {
-  const app = express();
-  app.disable('x-powered-by');
-  app.use('/api', apiRouter());
-  app.use(notFoundHandler);
-  app.use(errorHandler);
-  return app;
+/** Express application: /api routes, then 404, then the error handler. */
+export class App {
+  readonly express: Express = express();
+
+  constructor(private readonly container: Container) {
+    this.express.disable('x-powered-by');
+    this.express.use('/api', this.apiRouter());
+    this.express.use(container.errors.notFound);
+    this.express.use(container.errors.handle);
+  }
+
+  private apiRouter(): Router {
+    const { routes } = this.container;
+    const api = Router();
+    api.use(express.json({ limit: '100kb' }));
+    api.use(express.text({ type: 'text/csv', limit: '1mb' }));
+    api.use('/health', routes.health.router);
+    api.use('/teams', routes.teams.router);
+    api.use('/teams/:teamId/roster', routes.roster.router);
+    api.use('/teams/:teamId/stories', routes.stories.router);
+    api.use('/teams/:teamId/sessions', routes.teamSessions.router);
+    api.use('/sessions', routes.sessions.router);
+    return api;
+  }
 }
