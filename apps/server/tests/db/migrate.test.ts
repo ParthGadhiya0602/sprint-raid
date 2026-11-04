@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { migrate, sql } from '../../src/db/client';
+import { sql } from '../../src/db/client';
+import { migrate } from '../../src/db/migrate';
 
 beforeAll(async () => {
   await sql`drop schema public cascade`;

@@ -1,11 +1,11 @@
-import { buildServer } from './app';
-import { migrate } from './db/client';
+import { env } from './config/env';
+import { migrate } from './db/migrate';
+import { createHttpServer } from './server';
 
 async function main() {
   await migrate();
-  const { server } = buildServer();
-  const port = Number(process.env.PORT ?? 4100);
-  server.listen(port, '0.0.0.0', () => console.log(`Sprint Raid server on http://localhost:${port}`));
+  const { server } = createHttpServer();
+  server.listen(env.PORT, '0.0.0.0', () => console.log(`Sprint Raid server on http://localhost:${env.PORT}`));
 }
 
 main().catch((err) => {
