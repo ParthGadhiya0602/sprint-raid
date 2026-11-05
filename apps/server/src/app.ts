@@ -24,6 +24,7 @@ export class App {
     api.use('/teams/:teamId/roster', routes.roster.router);
     api.use('/teams/:teamId/stories', routes.stories.router);
     api.use('/teams/:teamId/sessions', routes.teamSessions.router);
+    api.use('/teams/:teamId/sprints', routes.sprints.router);
     api.use('/sessions', routes.sessions.router);
     return api;
   }
