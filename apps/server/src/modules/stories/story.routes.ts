@@ -10,5 +10,7 @@ export class StoryRoutes {
     this.router.use(access.loadTeam, access.requireFacilitator);
     this.router.get('/', controller.list);
     this.router.post('/import', controller.importCsv);
+    this.router.post('/import-jira', controller.importJira);
+    this.router.get('/export.csv', controller.exportCsv);
   }
 }

@@ -2,7 +2,7 @@ import { assignHunter } from './riskHunter';
 import { isValidCard, pickOutliers, shouldShowdown, type Card, type Rng, type ScaleId } from './scale';
 
 export type Phase = 'lobby' | 'voting' | 'revealed' | 'showdown' | 'agreed' | 'hunterGuess' | 'ended';
-export interface StoryRef { id: string; key: string | null; title: string; description: string }
+export interface StoryRef { id: string; key: string | null; title: string; description: string; source?: 'csv' | 'jira' }
 export interface Player { memberId: string; name: string; connected: boolean }
 export interface Showdown { high: string; low: string; speaker: 'high' | 'low'; endsAt: number }
 

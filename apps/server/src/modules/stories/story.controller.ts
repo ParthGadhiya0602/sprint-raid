@@ -1,5 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { TeamLocals } from '../../middleware/team-access.middleware';
+import { parseOrThrow } from '../../shared/validation';
+import { importJiraBody } from './story.schemas';
 import type { StoryService } from './story.service';
 
 export class StoryController {
@@ -16,6 +18,24 @@ export class StoryController {
   importCsv = async (req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
     try {
       res.json(await this.stories.importCsv(res.locals.team.id, req.body));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  importJira = async (req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      const { issues } = parseOrThrow(importJiraBody, req.body ?? {});
+      res.json(await this.stories.importJira(res.locals.team, issues));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  exportCsv = async (_req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      const csv = await this.stories.exportCsv(res.locals.team.id);
+      res.type('text/csv').attachment('sprint-raid-points.csv').send(csv);
     } catch (err) {
       next(err);
     }
