@@ -54,3 +54,18 @@ Calls flow one way: routes -> controller -> service -> repository. Game rules li
 | POST | `/api/teams/:teamId/stories/import` | facilitator, `text/csv` body |
 | POST | `/api/teams/:teamId/sessions` | facilitator |
 | GET | `/api/sessions/:code` | public |
+
+## Demo data
+
+`scripts/seed.ts` creates the team "Payments Squad": 6 roster members, 12 stories, a finished grooming
+session (2 showdowns, a Risk Hunter result), "Sprint 42" (48 HP, 6 of 8 done) ready for its retro, and an
+earlier retro so streaks and last retro's actions show. Re-running replaces only the seed team.
+
+```bash
+docker compose exec server pnpm --filter @sprint-raid/server seed
+# or against the Compose database from your machine:
+DATABASE_URL=postgres://sr:sr@localhost:5433/sprint_raid pnpm --filter @sprint-raid/server seed
+```
+
+It prints the facilitator link. Open it, then Sprints → Sprint 42 → Start retro. In the hindsight vote,
+confirming 13 for PAY-140 gives Kabir a "told you so".
