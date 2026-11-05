@@ -1,0 +1,8 @@
+# One origin for everything: the API and Socket.IO go to the server, every other path to the web app.
+# SITE_ADDRESS is a domain (automatic HTTPS) on OCI, or ":80" behind a Cloudflare Tunnel.
+{$SITE_ADDRESS} {
+	encode gzip
+	@api path /api/* /socket.io/*
+	reverse_proxy @api server:4100
+	reverse_proxy web:3000
+}

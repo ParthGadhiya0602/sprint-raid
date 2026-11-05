@@ -1,0 +1,39 @@
+# Production overrides. Use with the base file:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+# Only Caddy is published; db, server and web are reachable inside the Compose network only.
+services:
+  db:
+    ports: !reset []
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    restart: unless-stopped
+  server:
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://sr:${POSTGRES_PASSWORD}@db:5432/sprint_raid
+      WEB_ORIGIN: ${WEB_ORIGIN:?set WEB_ORIGIN in .env, e.g. https://sprintraid.cglabs.dev}
+    restart: unless-stopped
+  web:
+    ports: !reset []
+    build:
+      args:
+        # Empty: the browser opens Socket.IO on the page's own origin, which Caddy routes to the server.
+        NEXT_PUBLIC_SOCKET_URL: ""
+    restart: unless-stopped
+  caddy:
+    image: caddy:2
+    depends_on: [server, web]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+volumes:
+  caddy_data:
+  caddy_config:

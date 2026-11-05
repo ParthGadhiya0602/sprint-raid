@@ -10,3 +10,4 @@ next-env.d.ts
 .superpowers/
 apps/extension/dist/
 apps/server/.smoke/
+backups/
