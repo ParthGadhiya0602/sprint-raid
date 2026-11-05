@@ -55,6 +55,9 @@ export class RoomHandlers {
   }
 
   private async kindOf(code: string): Promise<'grooming' | 'retro'> {
+    // Loaded rooms stay joinable for a while after ending, so reconnecting sockets get the final screen.
+    if (this.registry.get(code)) return 'grooming';
+    if (this.retro.isLoaded(code)) return 'retro';
     const session = await this.sessions.findByCode(code);
     if (!session || session.endedAt) throw new RoomError('Room not found or already ended');
     return session.kind;

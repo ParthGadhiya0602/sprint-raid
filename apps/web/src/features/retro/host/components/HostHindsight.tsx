@@ -74,18 +74,18 @@ export function HostHindsight({ retro, actions }: RetroHostProps) {
           </div>
         </section>
       )}
-      <HindsightControls retro={retro} actions={actions} value={value} />
+      <HindsightControls retro={retro} actions={actions} value={value} storyId={story.id} />
     </main>
   );
 }
 
-function HindsightControls({ retro, actions, value }: RetroHostProps & { value: Card | null }) {
+function HindsightControls({ retro, actions, value, storyId }: RetroHostProps & { value: Card | null; storyId: string }) {
   return (
     <div className="mt-auto flex flex-wrap items-center justify-end gap-3">
       <p className="mr-auto font-display text-lg uppercase text-gray-300">{retro.votedIds.length}/{retro.players.length} voted</p>
-      <Button size="lg" variant="ghost" onClick={() => actions.act({ type: 'hindsightConfirm', value: null })}>Skip story</Button>
+      <Button size="lg" variant="ghost" onClick={() => actions.act({ type: 'hindsightConfirm', value: null, storyId })}>Skip story</Button>
       {retro.hindsightRevealed ? (
-        <Button size="lg" disabled={!value} onClick={() => value && actions.act({ type: 'hindsightConfirm', value })}>Confirm {value ?? ''}</Button>
+        <Button size="lg" disabled={!value} onClick={() => value && actions.act({ type: 'hindsightConfirm', value, storyId })}>Confirm {value ?? ''}</Button>
       ) : (
         <Button size="lg" disabled={retro.votedIds.length === 0} onClick={() => actions.act({ type: 'hindsightReveal' })}>Reveal votes</Button>
       )}

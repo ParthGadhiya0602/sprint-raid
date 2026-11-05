@@ -22,4 +22,5 @@ export type ExtensionRequest =
   | { type: 'sr:createSprint'; jiraSprintId: number; name: string; startsAt?: string; endsAt?: string; issues: JiraIssuePayload[] }
   | { type: 'sr:syncSprint'; jiraSprintId: number; issues: JiraIssuePayload[] };
 
-export type ExtensionResponse = { ok: true; message: string; pairing?: Pairing | null } | { ok: false; message: string };
+/** Never carries the facilitator key: the Jira tab only needs the team name. */
+export type ExtensionResponse = { ok: true; message: string; teamName?: string | null } | { ok: false; message: string; teamName?: undefined };

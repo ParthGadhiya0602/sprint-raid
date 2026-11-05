@@ -16,11 +16,22 @@ interface Props {
   sprints: ReturnType<typeof useSprints>;
   stories: StoryRef[];
   /** Wired in by the retro feature; absent until then. */
-  onStartRetro?: (sprintId: string) => void;
+  onStartRetro?: (sprintId: string) => Promise<void>;
 }
 
 export function SprintsPanel({ teamId, sprints, stories, onStartRetro }: Props) {
   const [creating, setCreating] = useState(false);
+  const [starting, setStarting] = useState<string | null>(null);
+
+  async function startRetro(sprintId: string) {
+    if (!onStartRetro || starting) return;
+    setStarting(sprintId);
+    try {
+      await onStartRetro(sprintId);
+    } finally {
+      setStarting(null);
+    }
+  }
   const list = sprints.sprints ?? [];
 
   return (
@@ -45,8 +56,8 @@ export function SprintsPanel({ teamId, sprints, stories, onStartRetro }: Props) 
             </div>
             <HpBar done={s.done} committed={s.committed} label={`${s.name} progress`} />
             <div className="flex justify-end">
-              <Button size="sm" disabled={!onStartRetro} onClick={() => onStartRetro?.(s.id)} title={onStartRetro ? undefined : 'Retro comes next'}>
-                Start retro
+              <Button size="sm" disabled={!onStartRetro || starting !== null} onClick={() => void startRetro(s.id)}>
+                {starting === s.id ? 'Opening...' : 'Start retro'}
               </Button>
             </div>
           </li>

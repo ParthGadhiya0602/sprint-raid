@@ -1,6 +1,6 @@
 'use client';
 
-import type { Card, PublicRetroView, RetroColumn } from '@sprint-raid/game';
+import type { Card, PublicRetroView, RetroColumn, RetroPhase } from '@sprint-raid/game';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { env } from '@/config/env';
 import { errorMessage } from '@/lib/errors';
@@ -8,9 +8,9 @@ import { RoomConnection, type RoomJoin } from './room-connection';
 
 /** Facilitator controls sent over `retro:fac`. */
 export type RetroFacilitatorAction =
-  | { type: 'next' }
+  | { type: 'next'; from: RetroPhase }
   | { type: 'hindsightReveal' }
-  | { type: 'hindsightConfirm'; value: Card | null }
+  | { type: 'hindsightConfirm'; value: Card | null; storyId: string }
   | { type: 'prevActionDone'; actionId: string; done: boolean }
   | { type: 'addAction'; text: string; ownerId: string | null; cardId: string | null }
   | { type: 'removeAction'; actionId: string };

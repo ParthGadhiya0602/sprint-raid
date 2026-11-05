@@ -23,7 +23,9 @@ async function render(): Promise<void> {
 async function pair(): Promise<void> {
   try {
     const { origin, teamId, key } = parseFacilitatorLink($<HTMLInputElement>('link').value);
-    const isLocal = new URL(origin).hostname === 'localhost';
+    const host = new URL(origin).hostname;
+    if (host === '127.0.0.1') throw new Error('Use localhost instead of 127.0.0.1 in the link');
+    const isLocal = host === 'localhost';
     if (!isLocal && !(await chrome.permissions.request({ origins: [`${origin}/*`] }))) {
       throw new Error(`Allow access to ${origin} to pair`);
     }

@@ -13,6 +13,8 @@ class SprintRaidClient {
     try {
       res = await fetch(`${origin}/api/teams/${teamId}${path}`, {
         method,
+        // Custom headers survive cross-origin redirects; refuse redirects so the key stays on the paired origin.
+        redirect: 'error',
         headers: { 'content-type': 'application/json', 'x-facilitator-key': key },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
@@ -27,7 +29,7 @@ class SprintRaidClient {
 
 async function handle(req: ExtensionRequest): Promise<ExtensionResponse> {
   const pairing = await pairings.get();
-  if (req.type === 'sr:pairing') return { ok: true, message: '', pairing };
+  if (req.type === 'sr:pairing') return { ok: true, message: '', teamName: pairing?.teamName ?? null };
   if (!pairing) return { ok: false, message: 'Not paired: open the extension and paste your facilitator link' };
   const api = new SprintRaidClient(pairing);
 

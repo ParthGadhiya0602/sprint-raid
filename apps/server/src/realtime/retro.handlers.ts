@@ -61,6 +61,11 @@ export class RetroHandlers {
     });
   }
 
+  /** True while the retro is in memory, including its 10 minutes after ending. */
+  isLoaded(code: string): boolean {
+    return !!this.registry.get(code);
+  }
+
   async disconnect(socket: RoomSocket): Promise<void> {
     const { code, memberId } = socket.data;
     if (!code || !memberId) return;
@@ -80,12 +85,16 @@ export class RetroHandlers {
   private async facilitatorAction(socket: RoomSocket, p: Payload): Promise<void> {
     const { kind, code, isFacilitator } = socket.data;
     if (kind !== 'retro' || !code || !isFacilitator) throw new RoomError('Facilitator only');
-    if (p.type === 'next') {
-      await this.registry.run(code, () => this.retros.next(code));
-      return;
-    }
-    const event = RetroHandlers.toEvent(p);
-    await this.registry.run(code, () => this.retros.apply(code, event));
+    await this.registry.run(code, async () => {
+      // A double-clicked Next or Skip arrives twice; the second one names a phase/story that is already gone.
+      const room = this.registry.get(code);
+      if (p.type === 'next') {
+        if (room && p.from === room.phase) await this.retros.next(code);
+        return;
+      }
+      if (p.type === 'hindsightConfirm' && room?.stories[room.storyIdx]?.id !== p.storyId) return;
+      await this.retros.apply(code, RetroHandlers.toEvent(p));
+    });
   }
 
   private static toEvent(p: Payload): RetroEvent {

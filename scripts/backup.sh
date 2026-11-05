@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Nightly Postgres backup: a custom-format dump in ./backups/, keeping 7 days.
 # Cron example (2:30 every night):
-#   30 2 * * * cd /opt/sprint-raid && ./scripts/backup.sh >> backups/backup.log 2>&1
+#   30 2 * * * cd /opt/sprint-raid && mkdir -p backups && ./scripts/backup.sh >> backups/backup.log 2>&1
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p backups

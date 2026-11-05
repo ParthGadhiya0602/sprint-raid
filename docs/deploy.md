@@ -9,7 +9,7 @@ server, and every other path goes to the web app.
 Create a `.env` file in the repo root. It is git-ignored.
 
 ```bash
-POSTGRES_PASSWORD=<long random string>
+POSTGRES_PASSWORD=<output of: openssl rand -hex 32>   # hex only: / @ # + would break the database URL
 WEB_ORIGIN=https://sprintraid.cglabs.dev      # the public URL people open
 SITE_ADDRESS=sprintraid.cglabs.dev            # a domain on OCI, or :80 behind a tunnel
 ```
@@ -67,7 +67,7 @@ This prints the facilitator link for the demo team.
 Run it every night from cron:
 
 ```cron
-30 2 * * * cd /opt/sprint-raid && ./scripts/backup.sh >> backups/backup.log 2>&1
+30 2 * * * cd /opt/sprint-raid && mkdir -p backups && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
 To restore a dump into an empty database:

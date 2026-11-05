@@ -90,7 +90,7 @@ export function RetroHostPage({ code, session, facilitatorKey }: { code: string;
       )}
       {retro.phase !== 'ended' && !hindsightOpen && (
         <FacilitatorControls status={`${retro.players.filter((p) => p.connected).length} in the room`}>
-          <Button size="lg" onClick={() => actions.act({ type: 'next' })}>{NEXT_LABEL[retro.phase]}</Button>
+          <Button size="lg" onClick={() => actions.act({ type: 'next', from: retro.phase })}>{NEXT_LABEL[retro.phase]}</Button>
         </FacilitatorControls>
       )}
     </div>

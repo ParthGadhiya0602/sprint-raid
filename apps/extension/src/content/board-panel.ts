@@ -31,6 +31,7 @@ export class BoardPanel {
   private readonly root: ShadowRoot;
   private readonly wrap = document.createElement('div');
   private sprints: JiraSprint[] = [];
+  private boardId = 0;
 
   constructor(private readonly jira: JiraReader) {
     const host = document.createElement('sprint-raid-panel');
@@ -74,12 +75,13 @@ export class BoardPanel {
     );
 
     const pairing = await this.ask({ type: 'sr:pairing' });
-    if (!pairing.ok || !pairing.pairing) {
+    if (!pairing.ok || !pairing.teamName) {
       this.show(result, false, 'Not paired: open the extension and paste your facilitator link');
       return;
     }
-    team.textContent = pairing.pairing.teamName;
+    team.textContent = pairing.teamName;
     const boardId = Number(location.pathname.match(BOARD_ID)?.[1]);
+    this.boardId = boardId;
     if (!boardId) {
       this.show(result, false, 'Open a Jira board to pick a sprint');
       return;
@@ -106,7 +108,7 @@ export class BoardPanel {
     this.show(result, true, '', 'Reading Jira…');
     let issues: JiraIssuePayload[];
     try {
-      issues = await this.jira.sprintIssues(sprint.id);
+      issues = await this.jira.sprintIssues(sprint.id, this.boardId);
     } catch (err) {
       this.show(result, false, (err as Error).message);
       return;
