@@ -6,6 +6,7 @@ import { ButtonLink } from '@/components/ui/Button';
 import { CenteredMessage } from '@/components/ui/CenteredMessage';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { TopBar } from '@/components/ui/TopBar';
+import { RetroHostPage } from '@/features/retro/host/components/RetroHostPage';
 import { useFacilitatorKey } from '@/features/setup/hooks/use-facilitator-key';
 import { api, type SessionInfo } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -64,7 +65,7 @@ export function HostRoomPage({ code }: { code: string }) {
   }, [code]);
 
   const join = useMemo<RoomJoin | null>(
-    () => (session && !session.ended && facKey.key ? { role: 'facilitator', code, teamId: session.teamId, key: facKey.key } : null),
+    () => (session && !session.ended && session.kind === 'grooming' && facKey.key ? { role: 'facilitator', code, teamId: session.teamId, key: facKey.key } : null),
     [session, facKey.key, code],
   );
   const { room, error, dismissError, connected, actions } = useRoom(join);
@@ -80,6 +81,7 @@ export function HostRoomPage({ code }: { code: string }) {
       />
     );
   }
+  if (session?.kind === 'retro' && !session.ended && facKey.key) return <RetroHostPage code={code} session={session} facilitatorKey={facKey.key} />;
   // Rejected before any room state: wrong key (connection errors keep retrying below).
   if (!room && error && connected) return <Blocked title="Can't open the host screen" message={error} teamId={session?.teamId} />;
   if (!room) {

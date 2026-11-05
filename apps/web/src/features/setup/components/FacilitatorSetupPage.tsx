@@ -62,6 +62,16 @@ export function FacilitatorSetupPage({ teamId }: { teamId: string }) {
     }
   }
 
+  async function startRetro(sprintId: string) {
+    if (!facKey.key) return;
+    try {
+      const { code } = await api.sessions.startRetro(teamId, facKey.key, sprintId);
+      router.push(`/s/${code}/host`);
+    } catch (err) {
+      setStartError(errorMessage(err, 'Could not start the retro'));
+    }
+  }
+
   async function start() {
     if (!facKey.key) return;
     setStarting(true);
@@ -102,7 +112,7 @@ export function FacilitatorSetupPage({ teamId }: { teamId: string }) {
 
         <div className="flex min-w-0 flex-col gap-6">
           <SessionSettings threshold={threshold} onThresholdChange={setThreshold} />
-          <SprintsPanel teamId={teamId} sprints={sprints} stories={stories.stories ?? []} />
+          <SprintsPanel teamId={teamId} sprints={sprints} stories={stories.stories ?? []} onStartRetro={startRetro} />
           {facKey.key && <FacilitatorLinkPanel teamId={teamId} facilitatorKey={facKey.key} />}
           <ExtensionPanel />
         </div>

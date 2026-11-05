@@ -2,12 +2,13 @@
 
 import type { Phase } from '@sprint-raid/game';
 import Link from 'next/link';
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
 import { ButtonLink } from '@/components/ui/Button';
 import { CenteredMessage } from '@/components/ui/CenteredMessage';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { TopBar } from '@/components/ui/TopBar';
 import { RosterPicker } from '@/features/join/components/RosterPicker';
+import { RetroPlayerPage } from '@/features/retro/player/components/RetroPlayerPage';
 import { useRoster } from '@/features/setup/hooks/use-roster';
 import { api, type RosterMember, type SessionInfo } from '@/lib/api';
 import { errorMessage } from '@/lib/errors';
@@ -62,7 +63,10 @@ export function PlayerRoomPage({ code }: { code: string }) {
     setAutoJoinChecked(true);
   }, [session, roster.members, autoJoinChecked]);
 
-  const join = useMemo<RoomJoin | null>(() => (memberId && session && !session.ended ? { role: 'player', code, memberId } : null), [memberId, session, code]);
+  const join = useMemo<RoomJoin | null>(
+    () => (memberId && session && !session.ended && session.kind === 'grooming' ? { role: 'player', code, memberId } : null),
+    [memberId, session, code],
+  );
   const { room, error, dismissError, connected, actions } = useRoom(join);
 
   // The server rejected the join (e.g. name in use on another device): back to the picker with its message.
@@ -72,6 +76,11 @@ export function PlayerRoomPage({ code }: { code: string }) {
       setMemberId(null);
     }
   }, [memberId, connected, error, room]);
+
+  const rejected = useCallback((message: string) => {
+    setPickerError(message);
+    setMemberId(null);
+  }, []);
 
   function enter(member: RosterMember) {
     if (!session) return;
@@ -143,6 +152,8 @@ export function PlayerRoomPage({ code }: { code: string }) {
       </div>
     );
   }
+
+  if (session?.kind === 'retro') return <RetroPlayerPage code={code} memberId={memberId} onRejected={rejected} />;
 
   if (!room) {
     return (

@@ -1,4 +1,4 @@
-import type { Card, PublicRoomView } from '@sprint-raid/game';
+import type { Card, PublicRetroView, PublicRoomView } from '@sprint-raid/game';
 import { io, type Socket } from 'socket.io-client';
 
 /** Facilitator controls sent over `fac:action` (mirrors the server's FacilitatorAction). */
@@ -12,6 +12,8 @@ export type FacilitatorAction =
   | { type: 'park' }
   | { type: 'openHunterGuess' }
   | { type: 'endSession'; riskWasReal: boolean };
+
+export type RetroClientEvent = 'hindsightVote' | 'shoutout' | 'card' | 'deleteCard' | 'dot' | 'undot' | 'fac';
 
 export type RoomJoin =
   | { role: 'player'; code: string; memberId: string }
@@ -69,6 +71,16 @@ export class RoomConnection {
 
   facilitatorAction(action: FacilitatorAction): void {
     this.emit('fac:action', action);
+  }
+
+  /** Retro events (`retro:*`); same connection, join and error handling as grooming. */
+  retro(event: RetroClientEvent, payload: Record<string, unknown> = {}): void {
+    this.emit(`retro:${event}`, payload);
+  }
+
+  onRetro(listener: (retro: PublicRetroView) => void): Unsubscribe {
+    this.socket.on('retro', listener);
+    return () => this.socket.off('retro', listener);
   }
 
   onRoom(listener: (room: PublicRoomView) => void): Unsubscribe {
