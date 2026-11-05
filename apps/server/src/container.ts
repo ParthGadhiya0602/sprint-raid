@@ -22,6 +22,9 @@ import { SprintController } from './modules/sprints/sprint.controller';
 import { SprintRepository } from './modules/sprints/sprint.repository';
 import { SprintRoutes } from './modules/sprints/sprint.routes';
 import { SprintService } from './modules/sprints/sprint.service';
+import { LeaderboardRepository } from './modules/retro/leaderboard.repository';
+import { RetroRepository } from './modules/retro/retro.repository';
+import { RetroService } from './modules/retro/retro.service';
 import { TeamController } from './modules/teams/team.controller';
 import { TeamRepository } from './modules/teams/team.repository';
 import { TeamRoutes } from './modules/teams/team.routes';
@@ -30,7 +33,7 @@ import { TeamService } from './modules/teams/team.service';
 /** Composition root: the only place that knows how classes are wired together. */
 export class Container {
   readonly db: Database;
-  readonly services: { teams: TeamService; roster: RosterService; stories: StoryService; sessions: SessionService; sprints: SprintService };
+  readonly services: { teams: TeamService; roster: RosterService; stories: StoryService; sessions: SessionService; sprints: SprintService; retros: RetroService };
   readonly routes;
   readonly errors = new ErrorMiddleware();
 
@@ -43,7 +46,8 @@ export class Container {
     const stories = new StoryService(storyRepository, new CsvStoryParser());
     const sprints = new SprintService(new SprintRepository(this.db), storyRepository);
     const sessions = new SessionService(new SessionRepository(this.db), new ResultRepository(this.db));
-    this.services = { teams, roster, stories, sessions, sprints };
+    const retros = new RetroService(new RetroRepository(this.db), new LeaderboardRepository(this.db), sprints, teams);
+    this.services = { teams, roster, stories, sessions, sprints, retros };
 
     const access = new TeamAccessMiddleware(teams);
     const sessionController = new SessionController(sessions);
@@ -53,7 +57,7 @@ export class Container {
       roster: new RosterRoutes(new RosterController(roster), access),
       stories: new StoryRoutes(new StoryController(stories), access),
       teamSessions: new TeamSessionRoutes(sessionController, access),
-      sprints: new SprintRoutes(new SprintController(sprints), access),
+      sprints: new SprintRoutes(new SprintController(sprints, sessions), access),
       sessions: new SessionRoutes(sessionController),
     };
   }

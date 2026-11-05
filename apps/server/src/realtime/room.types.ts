@@ -2,6 +2,7 @@ import type { Card, Rng } from '@sprint-raid/game';
 import type { Socket } from 'socket.io';
 
 export interface SocketData {
+  kind?: 'grooming' | 'retro';
   code?: string;
   memberId?: string;
   isFacilitator?: boolean;

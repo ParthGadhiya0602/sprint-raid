@@ -20,7 +20,7 @@ export class SessionController {
   getByCode = async (req: Request<{ code: string }>, res: Response, next: NextFunction): Promise<void> => {
     try {
       const s = await this.sessions.getByCodeOrThrow(req.params.code);
-      res.json({ teamId: s.teamId, scaleId: s.scaleId, ended: !!s.endedAt });
+      res.json({ teamId: s.teamId, scaleId: s.scaleId, kind: s.kind, ended: !!s.endedAt });
     } catch (err) {
       next(err);
     }

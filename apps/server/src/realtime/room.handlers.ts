@@ -1,14 +1,16 @@
 import type { Server } from 'socket.io';
 import { RoomError, type RoomEvent } from '@sprint-raid/game';
 import type { RosterService } from '../modules/roster/roster.service';
+import type { SessionService } from '../modules/sessions/session.service';
 import type { TeamService } from '../modules/teams/team.service';
+import type { RetroHandlers } from './retro.handlers';
 import type { RoomRegistry } from './room-registry';
 import type { RoomService } from './room.service';
 import type { Clock, FacilitatorAction, RoomSocket } from './room.types';
 
 type Payload = Record<string, unknown>;
 
-/** Socket events -> room service. Every handler reports failures back to the sender. */
+/** Socket events -> room service. Joins dispatch on the session kind; every handler reports failures back to the sender. */
 export class RoomHandlers {
   constructor(
     private readonly io: Server,
@@ -17,6 +19,8 @@ export class RoomHandlers {
     private readonly clock: Clock,
     private readonly roster: RosterService,
     private readonly teams: TeamService,
+    private readonly sessions: SessionService,
+    private readonly retro: RetroHandlers,
   ) {}
 
   register(): void {
@@ -29,6 +33,7 @@ export class RoomHandlers {
       this.on(socket, 'hunter:risk', (p) => this.asMember(socket, (memberId) => ({ type: 'hunterRisk', memberId, text: String(p.text ?? '') })));
       this.on(socket, 'hunter:guess', (p) => this.asMember(socket, (memberId) => ({ type: 'hunterGuess', memberId, guessId: String(p.guessId) })));
       this.on(socket, 'fac:action', (p) => this.facilitatorAction(socket, p as unknown as FacilitatorAction));
+      this.retro.attach(socket, (event, handler) => this.on(socket, event, handler));
       socket.on('disconnect', () => void this.disconnect(socket));
     });
   }
@@ -49,9 +54,16 @@ export class RoomHandlers {
     });
   }
 
+  private async kindOf(code: string): Promise<'grooming' | 'retro'> {
+    const session = await this.sessions.findByCode(code);
+    if (!session || session.endedAt) throw new RoomError('Room not found or already ended');
+    return session.kind;
+  }
+
   private async join(socket: RoomSocket, { code: rawCode, memberId: rawMemberId }: Payload): Promise<void> {
     const code = String(rawCode ?? '').toUpperCase();
     const memberId = String(rawMemberId ?? '');
+    if ((await this.kindOf(code)) === 'retro') return this.retro.join(socket, code, memberId);
     await this.registry.run(code, async () => {
       const room = await this.rooms.load(code);
       const member = await this.roster.findMember(room.facilitatorSocketKey, memberId);
@@ -61,7 +73,7 @@ export class RoomHandlers {
         throw new RoomError('This name is already in the game on another device');
       }
       this.registry.bindMember(code, memberId, socket.id);
-      socket.data = { code, memberId, isFacilitator: false };
+      socket.data = { kind: 'grooming', code, memberId, isFacilitator: false };
       await socket.join(code);
       await this.rooms.apply(code, { type: 'join', memberId, name: member.name });
     });
@@ -69,34 +81,36 @@ export class RoomHandlers {
 
   private async facilitatorJoin(socket: RoomSocket, { code: rawCode, teamId, key }: Payload): Promise<void> {
     const code = String(rawCode ?? '').toUpperCase();
+    if ((await this.kindOf(code)) === 'retro') return this.retro.facilitatorJoin(socket, code, String(teamId), String(key ?? ''));
     await this.registry.run(code, async () => {
       const room = await this.rooms.load(code);
       const valid = room.facilitatorSocketKey === String(teamId)
         && (await this.teams.verifyFacilitator(String(teamId), String(key ?? '')));
       if (!valid) throw new RoomError('Facilitator key not valid for this room');
-      socket.data = { code, isFacilitator: true };
+      socket.data = { kind: 'grooming', code, isFacilitator: true };
       await socket.join(code);
       await this.rooms.broadcast(code);
     });
   }
 
   private async asMember(socket: RoomSocket, toEvent: (memberId: string) => RoomEvent): Promise<void> {
-    const { code, memberId } = socket.data;
-    if (!code || !memberId) throw new RoomError('Join the room first');
+    const { kind, code, memberId } = socket.data;
+    if (kind !== 'grooming' || !code || !memberId) throw new RoomError('Join the room first');
     await this.registry.run(code, () => this.rooms.apply(code, toEvent(memberId)));
   }
 
   private async facilitatorAction(socket: RoomSocket, action: FacilitatorAction): Promise<void> {
-    const { code, isFacilitator } = socket.data;
-    if (!code || !isFacilitator) throw new RoomError('Facilitator only');
+    const { kind, code, isFacilitator } = socket.data;
+    if (kind !== 'grooming' || !code || !isFacilitator) throw new RoomError('Facilitator only');
     const event = this.toRoomEvent(action);
     await this.registry.run(code, () => this.rooms.apply(code, event));
   }
 
   private async disconnect(socket: RoomSocket): Promise<void> {
-    const { code, memberId } = socket.data;
+    const { kind, code, memberId } = socket.data;
     if (!code || !memberId) return;
     try {
+      if (kind === 'retro') return await this.retro.disconnect(socket);
       await this.registry.run(code, async () => {
         if (this.registry.socketFor(code, memberId) !== socket.id) return; // replaced by a newer socket
         this.registry.unbindMember(code, memberId);

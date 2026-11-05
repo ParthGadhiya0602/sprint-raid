@@ -1,14 +1,14 @@
 import type { RoomState } from '@sprint-raid/game';
 
-/** In-memory state for live rooms: one Node process owns every room. */
-export class RoomRegistry {
-  private readonly rooms = new Map<string, RoomState>();
+/** In-memory state for live rooms of one kind: one Node process owns every room. */
+export class RoomRegistry<S = RoomState> {
+  private readonly rooms = new Map<string, S>();
   private readonly memberSockets = new Map<string, Map<string, string>>(); // code -> memberId -> socket id
   private readonly timers = new Map<string, NodeJS.Timeout>();
   private readonly queues = new Map<string, Promise<unknown>>();
 
   get(code: string) { return this.rooms.get(code); }
-  set(code: string, room: RoomState) { this.rooms.set(code, room); }
+  set(code: string, room: S) { this.rooms.set(code, room); }
 
   /** Serialise work per room so async DB calls never interleave state changes. */
   run<T>(code: string, fn: () => Promise<T>): Promise<T> {

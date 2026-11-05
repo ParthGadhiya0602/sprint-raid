@@ -13,5 +13,6 @@ export class SprintRoutes {
     this.router.get('/:sprintId', controller.detail);
     this.router.post('/:sprintId/stories/:storyId/done', controller.setDone);
     this.router.post('/:sprintId/jira-sync', controller.jiraSync);
+    this.router.post('/:sprintId/retro', controller.startRetro);
   }
 }

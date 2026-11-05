@@ -1,9 +1,15 @@
 import type { ScaleId } from '@sprint-raid/game';
 import type { Database } from '../../db/database';
 
+export type SessionKind = 'grooming' | 'retro';
+
 export interface Session {
   sessionId: string;
   teamId: string;
+  kind: SessionKind;
+  /** Retro sessions belong to a sprint. */
+  sprintId: string | null;
+  createdAt: Date;
   code: string;
   scaleId: ScaleId;
   threshold: number;
@@ -18,11 +24,11 @@ const UNIQUE_VIOLATION = '23505';
 export class SessionRepository {
   constructor(private readonly db: Database) {}
 
-  async insert(teamId: string, code: string, threshold: number): Promise<string> {
+  async insert(teamId: string, code: string, opts: { kind: SessionKind; threshold?: number; sprintId?: string }): Promise<string> {
     try {
       const [row] = await this.db.sql`
-        insert into sessions (team_id, kind, code, showdown_threshold)
-        values (${teamId}, 'grooming', ${code}, ${threshold})
+        insert into sessions (team_id, kind, code, showdown_threshold, sprint_id)
+        values (${teamId}, ${opts.kind}, ${code}, ${opts.threshold ?? 2}, ${opts.sprintId ?? null})
         returning id`;
       return row.id;
     } catch (err) {
@@ -34,11 +40,11 @@ export class SessionRepository {
 
   async findByCode(code: string): Promise<Session | null> {
     const [row] = await this.db.sql`
-      select s.id, s.team_id, s.code, s.showdown_threshold, s.ended_at, t.scale_id
+      select s.id, s.team_id, s.kind, s.sprint_id, s.created_at, s.code, s.showdown_threshold, s.ended_at, t.scale_id
       from sessions s join teams t on t.id = s.team_id
       where s.code = ${code}`;
     return row
-      ? { sessionId: row.id, teamId: row.team_id, code: row.code, scaleId: row.scale_id, threshold: row.showdown_threshold, endedAt: row.ended_at }
+      ? { sessionId: row.id, teamId: row.team_id, kind: row.kind, sprintId: row.sprint_id, createdAt: row.created_at, code: row.code, scaleId: row.scale_id, threshold: row.showdown_threshold, endedAt: row.ended_at }
       : null;
   }
 

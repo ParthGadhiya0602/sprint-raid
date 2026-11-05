@@ -21,7 +21,7 @@ export class RoomService {
     const existing = this.registry.get(code);
     if (existing) return existing;
     const session = await this.sessions.findByCode(code);
-    if (!session || session.endedAt) throw new RoomError('Room not found or already ended');
+    if (!session || session.endedAt || session.kind !== 'grooming') throw new RoomError('Room not found or already ended');
     const room = createRoom({
       code,
       sessionId: session.sessionId,

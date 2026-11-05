@@ -12,11 +12,19 @@ export class SessionService {
     private readonly results: ResultRepository,
   ) {}
 
-  async create(teamId: string, threshold: number): Promise<{ sessionId: string; code: string }> {
+  create(teamId: string, threshold: number): Promise<{ sessionId: string; code: string }> {
+    return this.insertWithCode(teamId, { kind: 'grooming', threshold });
+  }
+
+  createRetro(teamId: string, sprintId: string): Promise<{ sessionId: string; code: string }> {
+    return this.insertWithCode(teamId, { kind: 'retro', sprintId });
+  }
+
+  private async insertWithCode(teamId: string, opts: Parameters<SessionRepository['insert']>[2]): Promise<{ sessionId: string; code: string }> {
     for (let attempt = 1; attempt <= SessionService.MAX_CODE_ATTEMPTS; attempt++) {
       const code = generateRoomCode(SessionService.cryptoRng);
       try {
-        return { sessionId: await this.sessions.insert(teamId, code, threshold), code };
+        return { sessionId: await this.sessions.insert(teamId, code, opts), code };
       } catch (err) {
         // Recoverable: the code is taken, try another. Anything else is a real failure.
         if (!(err instanceof DuplicateRoomCodeError)) throw err;
