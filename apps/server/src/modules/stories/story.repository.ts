@@ -54,11 +54,11 @@ export class StoryRepository {
   async listByTeam(teamId: string, opts: { unestimatedOnly: boolean }): Promise<StoryRef[]> {
     const { sql } = this.db;
     const rows = opts.unestimatedOnly
-      ? await sql`select id, ext_key, title, description, source from stories
+      ? await sql`select id, ext_key, title, description, source, agreed_points from stories
                   where team_id = ${teamId} and agreed_points is null order by created_at`
-      : await sql`select id, ext_key, title, description, source from stories
+      : await sql`select id, ext_key, title, description, source, agreed_points from stories
                   where team_id = ${teamId} order by created_at`;
-    return rows.map((r) => ({ id: r.id, key: r.ext_key, title: r.title, description: r.description, source: r.source }));
+    return rows.map((r) => ({ id: r.id, key: r.ext_key, title: r.title, description: r.description, source: r.source, agreedPoints: r.agreed_points }));
   }
 
   async listAgreed(teamId: string): Promise<ExportRow[]> {

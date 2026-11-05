@@ -29,6 +29,21 @@ export class ApiClient {
     return this.request<T>(path, { ...opts, method: 'POST', body });
   }
 
+  /** GET a file (e.g. CSV) as a Blob, with the same auth and error handling as `request`. */
+  async download(path: string, { facilitatorKey }: Pick<RequestOptions, 'facilitatorKey'> = {}): Promise<Blob> {
+    let res: Response;
+    try {
+      res = await fetch(`${this.baseUrl}${path}`, { headers: facilitatorKey ? { 'x-facilitator-key': facilitatorKey } : {} });
+    } catch {
+      throw new ApiError(0, "Can't reach the server. Check your connection and try again.");
+    }
+    if (!res.ok) {
+      const data = (await ApiClient.parseJson(res).catch(() => null)) as { error?: string } | null;
+      throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`);
+    }
+    return res.blob();
+  }
+
   async request<T>(path: string, { method = 'GET', body, contentType, facilitatorKey }: RequestOptions = {}): Promise<T> {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (facilitatorKey) headers['x-facilitator-key'] = facilitatorKey;

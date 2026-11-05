@@ -1,0 +1,6 @@
+key,title,description
+PAY-142,Add password reset by email,Send a secure time-limited reset link and invalidate old sessions.
+PAY-143,Show order history page,List past orders with status and a link to each invoice.
+PAY-144,Rate-limit login attempts,Lock the account for 15 minutes after 5 failed logins.
+PAY-145,Export invoices as CSV,Finance wants a monthly CSV export of all invoices.
+PAY-146,Dark mode toggle,Remember the user's theme choice across devices.

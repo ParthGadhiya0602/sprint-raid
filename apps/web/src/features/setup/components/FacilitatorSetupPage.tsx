@@ -9,11 +9,15 @@ import { ErrorBanner } from '@/components/ui/ErrorBanner';
 import { Panel } from '@/components/ui/Panel';
 import { TopBar } from '@/components/ui/TopBar';
 import { api } from '@/lib/api';
+import { saveBlob } from '@/lib/download/save-blob';
 import { errorMessage } from '@/lib/errors';
+import { SprintsPanel } from '../../sprints/components/SprintsPanel';
+import { useSprints } from '../../sprints/hooks/use-sprints';
 import { useFacilitatorKey } from '../hooks/use-facilitator-key';
 import { useRoster } from '../hooks/use-roster';
 import { useStories } from '../hooks/use-stories';
 import { useTeam } from '../hooks/use-team';
+import { ExtensionPanel } from './ExtensionPanel';
 import { FacilitatorLinkPanel } from './FacilitatorLinkPanel';
 import { RosterEditor } from './RosterEditor';
 import { ScaleToggle } from './ScaleToggle';
@@ -26,6 +30,7 @@ export function FacilitatorSetupPage({ teamId }: { teamId: string }) {
   const { team, error: teamError } = useTeam(teamId);
   const roster = useRoster(teamId);
   const stories = useStories(teamId, facKey.key);
+  const sprints = useSprints(teamId, facKey.key);
   const [threshold, setThreshold] = useState(2);
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
@@ -46,6 +51,15 @@ export function FacilitatorSetupPage({ teamId }: { teamId: string }) {
         <ButtonLink href="/">Create a new team</ButtonLink>
       </CenteredMessage>
     );
+  }
+
+  async function exportCsv() {
+    if (!facKey.key) return;
+    try {
+      saveBlob(await api.stories.exportCsv(teamId, facKey.key), 'sprint-raid-points.csv');
+    } catch (err) {
+      stories.setError(errorMessage(err, 'Export failed'));
+    }
   }
 
   async function start() {
@@ -83,18 +97,20 @@ export function FacilitatorSetupPage({ teamId }: { teamId: string }) {
             </div>
           </Panel>
           <RosterEditor roster={roster} />
-          <StoryImport stories={stories} />
+          <StoryImport stories={stories} onExport={exportCsv} />
         </div>
 
         <div className="flex min-w-0 flex-col gap-6">
           <SessionSettings threshold={threshold} onThresholdChange={setThreshold} />
+          <SprintsPanel teamId={teamId} sprints={sprints} stories={stories.stories ?? []} />
           {facKey.key && <FacilitatorLinkPanel teamId={teamId} facilitatorKey={facKey.key} />}
+          <ExtensionPanel />
         </div>
       </main>
 
       <footer className="sticky bottom-0 border-t border-white/10 bg-ink-950/90 px-4 py-4 backdrop-blur sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
-          <p className="text-base text-gray-400">Jira connect comes next week - CSV for now</p>
+          <p className="text-base text-gray-400">Stories from CSV, or from Jira with the read-only extension</p>
           <div className="flex flex-wrap items-center gap-4">
             <ErrorBanner message={startError} onDismiss={() => setStartError(null)} />
             <Button size="lg" onClick={start} disabled={starting || !facKey.key}>

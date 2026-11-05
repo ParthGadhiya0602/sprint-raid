@@ -2,14 +2,16 @@
 
 import { useRef, useState, type DragEvent } from 'react';
 import { ErrorBanner } from '@/components/ui/ErrorBanner';
+import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
+import { Pill } from '@/components/ui/Pill';
 import { cx } from '@/lib/cx';
 import { errorMessage } from '@/lib/errors';
 import type { useStories } from '../hooks/use-stories';
 
 const VISIBLE_STORIES = 6;
 
-export function StoryImport({ stories }: { stories: ReturnType<typeof useStories> }) {
+export function StoryImport({ stories, onExport }: { stories: ReturnType<typeof useStories>; onExport?: () => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const { lastImport } = stories;
@@ -34,7 +36,10 @@ export function StoryImport({ stories }: { stories: ReturnType<typeof useStories
   const list = stories.stories ?? [];
 
   return (
-    <Panel title="3. Stories">
+    <Panel
+      title="3. Stories"
+      aside={onExport && <Button size="sm" variant="outline" onClick={onExport} title="key, title, points for every agreed story">Export CSV</Button>}
+    >
       <button
         type="button"
         onClick={() => input.current?.click()}
@@ -71,9 +76,11 @@ export function StoryImport({ stories }: { stories: ReturnType<typeof useStories
 
       <ul className="mt-4 flex flex-col gap-3" aria-label="Imported stories">
         {list.slice(0, VISIBLE_STORIES).map((s) => (
-          <li key={s.id} className="flex gap-3 text-base">
+          <li key={s.id} className="flex items-center gap-3 text-base">
             {s.key && <span className="shrink-0 font-mono font-bold text-gold">{s.key}</span>}
-            <span className="truncate text-gray-100">{s.title}</span>
+            <span className="min-w-0 flex-1 truncate text-gray-100">{s.title}</span>
+            {s.source === 'jira' && <Pill tone="blue">Jira</Pill>}
+            {s.agreedPoints && <span className="shrink-0 font-mono text-gray-300">{s.agreedPoints} SP</span>}
           </li>
         ))}
         {list.length > VISIBLE_STORIES && <li className="text-base text-gray-400">+ {list.length - VISIBLE_STORIES} more</li>}
