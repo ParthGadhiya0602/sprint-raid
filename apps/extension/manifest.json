@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "Sprint Raid for Jira",
+  "version": "0.1.0",
+  "description": "Read-only bridge from your Jira board to Sprint Raid. Never writes to Jira.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://localhost/*"],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "service-worker.js" },
+  "action": { "default_title": "Sprint Raid", "default_popup": "popup.html" },
+  "content_scripts": [
+    { "matches": ["https://*.atlassian.net/jira/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["fonts/*"], "matches": ["https://*.atlassian.net/*"] }
+  ]
+}

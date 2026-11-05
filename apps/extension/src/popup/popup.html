@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sprint Raid</title>
+  <style>
+    @font-face { font-family: 'SR Oswald'; src: url('fonts/oswald.woff2') format('woff2'); font-weight: 200 700; }
+    body { margin: 0; width: 340px; background: #0b0d11; color: #e5e7eb; font: 14px/1.45 Inter, system-ui, sans-serif; }
+    main { padding: 16px; display: grid; gap: 12px; border-top: 3px solid #f5b700; }
+    h1 { margin: 0; font: 600 20px/1 'SR Oswald', 'Arial Narrow', sans-serif; letter-spacing: .06em; text-transform: uppercase; }
+    p { margin: 0; color: #9ca3af; }
+    input { width: 100%; box-sizing: border-box; background: #111319; color: #e5e7eb; border: 1px solid #2a3040; border-radius: 4px; padding: 10px; font: 14px 'JetBrains Mono', monospace; }
+    button { border-radius: 4px; padding: 11px 12px; cursor: pointer; font: 600 15px/1 'SR Oswald', 'Arial Narrow', sans-serif; letter-spacing: .05em; text-transform: uppercase;
+      border: 1px solid #f5b700; background: #f5b700; color: #0b0d11; }
+    button.ghost { background: #1d212d; border-color: #2a3040; color: #e5e7eb; }
+    .msg { min-height: 20px; } .ok { color: #10b981; } .err { color: #f87171; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Sprint Raid</h1>
+    <section id="unpaired" hidden>
+      <p>Paste the facilitator link from your team's Sprint Raid setup page.</p>
+      <input id="link" placeholder="http://localhost:3100/t/…#key=…" autocomplete="off" spellcheck="false" />
+      <button id="pair">Pair</button>
+    </section>
+    <section id="paired" hidden>
+      <p>Paired with <strong id="team"></strong> at <span id="origin"></span>.</p>
+      <p>Open a Jira board and use the <strong>SR</strong> button.</p>
+      <button id="unpair" class="ghost">Unpair</button>
+    </section>
+    <div id="msg" class="msg" role="status"></div>
+    <p>Read-only: Sprint Raid never changes anything in Jira.</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
