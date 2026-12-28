@@ -79,7 +79,22 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml exec -T db \
 
 Uploading dumps to OCI Object Storage (20 GB free) comes later, once the OCI account exists.
 
-## 5. Jira extension against the deployed site
+## 5. Updating
+
+Back up first, then pull and rebuild:
+
+```bash
+cd /opt/sprint-raid
+./scripts/backup.sh
+git pull
+docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env up -d --build
+```
+
+The server applies new database migrations when it starts. Live rooms are held in memory, so update
+between meetings. Update the server before the Jira extension: a newer extension refuses to start a
+meeting on a server that does not support picked stories.
+
+## 6. Jira extension against the deployed site
 
 1. Run `pnpm --filter @sprint-raid/extension build`.
 2. Load `apps/extension/dist` as an unpacked extension.

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { TeamLocals } from '../../middleware/team-access.middleware';
 import { parseOrThrow } from '../../shared/validation';
-import { createSprintBody, jiraSyncBody, setDoneBody } from './sprint.schemas';
+import { createSprintBody, jiraSyncBody, setDoneBody, startRetroBody } from './sprint.schemas';
 import type { SessionService } from '../sessions/session.service';
 import type { SprintService } from './sprint.service';
 
@@ -16,8 +16,10 @@ export class SprintController {
   /** Opens a retro room for the sprint; the host page connects with the returned code. */
   startRetro = async (req: Request<SprintParams>, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
     try {
+      const { storyIds } = parseOrThrow(startRetroBody, req.body ?? {});
       const sprint = await this.sprints.getOrThrow(res.locals.team.id, req.params.sprintId);
-      res.status(201).json(await this.sessions.createRetro(res.locals.team.id, sprint.id));
+      if (storyIds) await this.sprints.assertDone(res.locals.team, sprint.id, storyIds);
+      res.status(201).json(await this.sessions.createRetro(res.locals.team.id, sprint.id, storyIds));
     } catch (err) {
       next(err);
     }

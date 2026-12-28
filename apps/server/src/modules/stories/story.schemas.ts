@@ -15,6 +15,13 @@ export const jiraIssuesSchema = z
   .min(1, 'No issues to import')
   .max(MAX_JIRA_ISSUES, `Max ${MAX_JIRA_ISSUES} issues per import`);
 
+/** Story ids in the order the facilitator chose. */
+const storyIdList = (max: number) =>
+  z.array(z.uuid('Unknown story')).max(max, `Max ${max} stories`).refine((ids) => new Set(ids).size === ids.length, 'Each story can be listed once');
+
+export const storyIdsSchema = storyIdList(MAX_JIRA_ISSUES);
+export const storyOrderBody = z.object({ storyIds: storyIdList(5000).min(1, 'No stories to order') });
+
 export const importJiraBody = z.object({ issues: jiraIssuesSchema });
 
 export type JiraIssuePayload = z.infer<typeof jiraIssueSchema>;

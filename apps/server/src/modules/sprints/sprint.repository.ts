@@ -102,7 +102,7 @@ export class SprintRepository {
       select ss.sprint_id, ss.story_id, ss.points, ss.done_at, s.ext_key, s.title
       from sprint_stories ss join stories s on s.id = ss.story_id
       where ss.sprint_id in ${this.db.sql(sprintIds)}
-      order by s.created_at`;
+      order by s.position`;
     return rows.map(toStory);
   }
 

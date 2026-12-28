@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { jiraIssuesSchema } from '../stories/story.schemas';
+import { jiraIssuesSchema, storyIdsSchema } from '../stories/story.schemas';
 
 const name = z.string('Sprint name is required').trim().min(1, 'Sprint name is required').max(120, 'Sprint name: max 120 characters');
 const date = (label: string) => z.coerce.date(`${label} is not a valid date`);
@@ -25,6 +25,7 @@ export const createJiraSprintBody = z.object({
 
 export const createSprintBody = z.union([createManualSprintBody, createJiraSprintBody], 'Unknown sprint source');
 export const setDoneBody = z.object({ done: z.boolean('done must be true or false') });
+export const startRetroBody = z.object({ storyIds: storyIdsSchema.optional() });
 export const jiraSyncBody = z.object({ issues: jiraIssuesSchema });
 
 export type CreateManualSprint = z.infer<typeof createManualSprintBody>;

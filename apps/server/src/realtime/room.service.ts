@@ -28,7 +28,7 @@ export class RoomService {
       scaleId: session.scaleId,
       threshold: session.threshold,
       facilitatorSocketKey: session.teamId,
-      stories: await this.stories.listUnestimated(session.teamId),
+      stories: await this.stories.listForGrooming(session.teamId, session.sessionId, session.storyIds),
     });
     this.registry.set(code, room);
     return room;

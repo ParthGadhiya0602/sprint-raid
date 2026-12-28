@@ -79,10 +79,12 @@ export class JiraReader {
     const sp = await this.storyPointsField(boardId);
     const fields = ['summary', 'description', 'status', 'issuetype', ...(sp ? [sp] : [])].join(',');
     const issues: JiraIssuePayload[] = [];
-    for (let startAt = 0; issues.length < MAX_ISSUES; startAt += PAGE_SIZE) {
-      const page = await this.request<{ issues: JiraIssue[]; total: number }>(
+    let token: string | null | undefined;
+    do {
+      const next = token ? `&nextPageToken=${encodeURIComponent(token)}` : '';
+      const page = await this.request<{ issues: JiraIssue[]; nextPageToken?: string | null; isLast?: boolean }>(
         'GET',
-        `/rest/agile/1.0/sprint/${sprintId}/issue?fields=${fields}&startAt=${startAt}&maxResults=${PAGE_SIZE}`,
+        `/rest/software/1.0/sprint/${sprintId}/issue?fields=${fields}&maxResults=${PAGE_SIZE}${next}`,
       );
       for (const i of page.issues) {
         if (i.fields.issuetype?.subtask) continue;
@@ -95,8 +97,9 @@ export class JiraReader {
           statusCategory: JiraReader.category(i.fields.status?.statusCategory?.key),
         });
       }
-      if (page.issues.length < PAGE_SIZE || startAt + PAGE_SIZE >= page.total) break;
-    }
+      // Jira may return short pages before the end, so only the token and isLast say when to stop.
+      token = page.isLast ? null : page.nextPageToken;
+    } while (token && issues.length < MAX_ISSUES);
     return issues.slice(0, MAX_ISSUES);
   }
 

@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { TeamLocals } from '../../middleware/team-access.middleware';
 import { parseOrThrow } from '../../shared/validation';
-import { importJiraBody } from './story.schemas';
+import { importJiraBody, storyOrderBody } from './story.schemas';
 import type { StoryService } from './story.service';
 
 export class StoryController {
@@ -27,6 +27,16 @@ export class StoryController {
     try {
       const { issues } = parseOrThrow(importJiraBody, req.body ?? {});
       res.json(await this.stories.importJira(res.locals.team, issues));
+    } catch (err) {
+      next(err);
+    }
+  };
+
+  reorder = async (req: Request, res: Response<unknown, TeamLocals>, next: NextFunction): Promise<void> => {
+    try {
+      const { storyIds } = parseOrThrow(storyOrderBody, req.body ?? {});
+      await this.stories.reorder(res.locals.team.id, storyIds);
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

@@ -50,7 +50,7 @@ export class Container {
     this.services = { teams, roster, stories, sessions, sprints, retros };
 
     const access = new TeamAccessMiddleware(teams);
-    const sessionController = new SessionController(sessions);
+    const sessionController = new SessionController(sessions, stories);
     this.routes = {
       health: new HealthRoutes(new HealthController(this.db)),
       teams: new TeamRoutes(new TeamController(teams), access),

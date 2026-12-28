@@ -15,6 +15,11 @@ export class StoriesApi {
     return this.client.download(`/api/teams/${encodeURIComponent(teamId)}/stories/export.csv`, { facilitatorKey });
   }
 
+  /** Saves a new order; `storyIds` is the list as it should appear. */
+  reorder(teamId: string, facilitatorKey: string, storyIds: string[]): Promise<void> {
+    return this.client.post(`/api/teams/${encodeURIComponent(teamId)}/stories/order`, { storyIds }, { facilitatorKey });
+  }
+
   importCsv(teamId: string, facilitatorKey: string, csv: string): Promise<ImportResult> {
     return this.client.post(`/api/teams/${encodeURIComponent(teamId)}/stories/import`, csv, {
       facilitatorKey,

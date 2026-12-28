@@ -15,8 +15,8 @@ export class App {
   private apiRouter(): Router {
     const { routes } = this.container;
     const api = Router();
-    // Jira payloads from the extension carry up to 500 issues; everything else stays small.
-    api.use(['/teams/:teamId/stories/import-jira', '/teams/:teamId/sprints'], express.json({ limit: '1mb' }));
+    // Jira payloads carry up to 500 issues and a story order up to 5000 ids; everything else stays small.
+    api.use(['/teams/:teamId/stories/import-jira', '/teams/:teamId/stories/order', '/teams/:teamId/sprints'], express.json({ limit: '1mb' }));
     api.use(express.json({ limit: '100kb' }));
     api.use(express.text({ type: 'text/csv', limit: '1mb' }));
     api.use('/health', routes.health.router);

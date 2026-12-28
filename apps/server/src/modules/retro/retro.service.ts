@@ -33,7 +33,7 @@ export class RetroService {
     if (!session.sprintId) throw new Error(`Retro ${session.code} has no sprint`);
     const team = await this.teams.getOrThrow(session.teamId);
     const { summary, stories } = await this.sprints.detail(team, session.sprintId);
-    const done = stories.filter((s) => s.done);
+    const done = stories.filter((s) => s.done && (!session.storyIds || session.storyIds.includes(s.storyId)));
     const groomed = await this.history.groomingResults(done.map((s) => s.storyId));
     const retroStories: RetroStory[] = done.map((s) => {
       const g = groomed.get(s.storyId);

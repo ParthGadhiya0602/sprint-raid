@@ -19,11 +19,11 @@ export class StoryService {
   }
 
   /** Upserts issues sent by the read-only Jira extension, atomically. */
-  async importJira(team: Team, issues: JiraIssuePayload[]): Promise<{ created: number; updated: number }> {
-    const { created, updated } = await this.stories.transaction((tx) =>
+  async importJira(team: Team, issues: JiraIssuePayload[]): Promise<{ created: number; updated: number; stories: { key: string; id: string }[] }> {
+    const { created, updated, idsByKey } = await this.stories.transaction((tx) =>
       this.stories.upsertJira(tx, team.id, team.scaleId, issues),
     );
-    return { created, updated };
+    return { created, updated, stories: [...idsByKey].map(([key, id]) => ({ key, id })) };
   }
 
   /** `key,title,points` for every agreed story. Formula-looking cells are escaped for spreadsheet safety. */
@@ -37,6 +37,20 @@ export class StoryService {
 
   listAll(teamId: string): Promise<StoryRef[]> {
     return this.stories.listByTeam(teamId, { unestimatedOnly: false });
+  }
+
+  /** Stories for a grooming room: the picked ones still to agree in this session, else every unestimated story. */
+  listForGrooming(teamId: string, sessionId: string, storyIds: string[] | null): Promise<StoryRef[]> {
+    return storyIds ? this.stories.listPicked(teamId, sessionId, storyIds) : this.listUnestimated(teamId);
+  }
+
+  async assertInTeam(teamId: string, storyIds: string[]): Promise<void> {
+    if ((await this.stories.countInTeam(teamId, storyIds)) !== storyIds.length) throw new BadRequestError('Some stories are not in this team');
+  }
+
+  async reorder(teamId: string, storyIds: string[]): Promise<void> {
+    await this.assertInTeam(teamId, storyIds);
+    await this.stories.reorder(teamId, storyIds);
   }
 
   listUnestimated(teamId: string): Promise<StoryRef[]> {

@@ -1,10 +1,16 @@
+'use client';
+
+import { useState } from 'react';
 import { Avatar } from '@/components/ui/Avatar';
 import { Button } from '@/components/ui/Button';
 import { Panel } from '@/components/ui/Panel';
 import { FacilitatorControls } from './FacilitatorControls';
 import type { HostPhaseProps } from './types';
 
+const VISIBLE_STORIES = 8;
+
 export function HostLobby({ room, actions, joinUrl }: HostPhaseProps) {
+  const [showAll, setShowAll] = useState(false);
   const connected = room.players.filter((p) => p.connected);
   return (
     <>
@@ -34,16 +40,22 @@ export function HostLobby({ room, actions, joinUrl }: HostPhaseProps) {
             {room.stories.length === 0 ? (
               <p className="text-lg text-gray-400">No stories to groom. Import a CSV on the setup page, then reopen this room.</p>
             ) : (
-              <ol className="flex flex-col gap-2">
-                {room.stories.slice(0, 8).map((s, i) => (
-                  <li key={s.id} className="flex gap-4 text-lg">
-                    <span className="w-8 shrink-0 font-mono text-gray-500">{String(i + 1).padStart(2, '0')}</span>
-                    {s.key && <span className="shrink-0 font-mono font-bold text-gold">{s.key}</span>}
-                    <span className="truncate text-gray-100">{s.title}</span>
-                  </li>
-                ))}
-                {room.stories.length > 8 && <li className="pl-12 text-lg text-gray-400">+ {room.stories.length - 8} more</li>}
-              </ol>
+              <>
+                <ol className="flex flex-col gap-2">
+                  {(showAll ? room.stories : room.stories.slice(0, VISIBLE_STORIES)).map((s, i) => (
+                    <li key={s.id} className="flex gap-4 text-lg">
+                      <span className="w-8 shrink-0 font-mono text-gray-500">{String(i + 1).padStart(2, '0')}</span>
+                      {s.key && <span className="shrink-0 font-mono font-bold text-gold">{s.key}</span>}
+                      <span className="truncate text-gray-100">{s.title}</span>
+                    </li>
+                  ))}
+                </ol>
+                {room.stories.length > VISIBLE_STORIES && (
+                  <Button variant="ghost" className="mt-3" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+                    {showAll ? 'Show less' : `Show all ${room.stories.length} stories`}
+                  </Button>
+                )}
+              </>
             )}
           </Panel>
         </div>

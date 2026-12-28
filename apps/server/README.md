@@ -52,7 +52,15 @@ Calls flow one way: routes -> controller -> service -> repository. Game rules li
 | GET / POST | `/api/teams/:teamId/roster` | public |
 | GET | `/api/teams/:teamId/stories` | facilitator (`x-facilitator-key`) |
 | POST | `/api/teams/:teamId/stories/import` | facilitator, `text/csv` body |
-| POST | `/api/teams/:teamId/sessions` | facilitator |
+| POST | `/api/teams/:teamId/stories/import-jira` | facilitator, returns the story id per key |
+| POST | `/api/teams/:teamId/stories/order` | facilitator, `storyIds` in their new order |
+| GET | `/api/teams/:teamId/stories/export.csv` | facilitator |
+| POST | `/api/teams/:teamId/sessions` | facilitator, optional `storyIds` |
+| GET / POST | `/api/teams/:teamId/sprints` | facilitator |
+| GET | `/api/teams/:teamId/sprints/:sprintId` | facilitator |
+| POST | `/api/teams/:teamId/sprints/:sprintId/stories/:storyId/done` | facilitator, manual sprints |
+| POST | `/api/teams/:teamId/sprints/:sprintId/jira-sync` | facilitator, Jira sprints |
+| POST | `/api/teams/:teamId/sprints/:sprintId/retro` | facilitator, optional `storyIds` (done stories only) |
 | GET | `/api/sessions/:code` | public |
 
 ## Demo data

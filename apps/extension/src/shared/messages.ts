@@ -15,11 +15,24 @@ export interface Pairing {
   teamName: string;
 }
 
+/** A whole Jira sprint; the body of Sprint Raid's "create sprint from Jira". */
+export interface JiraSprintPayload {
+  jiraSprintId: number;
+  name: string;
+  startsAt?: string;
+  endsAt?: string;
+  issues: JiraIssuePayload[];
+}
+
 /** Content script -> service worker. */
 export type ExtensionRequest =
   | { type: 'sr:pairing' }
   | { type: 'sr:importBacklog'; issues: JiraIssuePayload[] }
-  | { type: 'sr:createSprint'; jiraSprintId: number; name: string; startsAt?: string; endsAt?: string; issues: JiraIssuePayload[] }
+  /** Only the picked stories. */
+  | { type: 'sr:startGrooming'; issues: JiraIssuePayload[] }
+  /** The whole sprint, so boss HP is right; `keys` are the stories for the hindsight vote. */
+  | { type: 'sr:startRetro'; sprint: JiraSprintPayload; keys: string[] }
+  | { type: 'sr:createSprint'; sprint: JiraSprintPayload }
   | { type: 'sr:syncSprint'; jiraSprintId: number; issues: JiraIssuePayload[] };
 
 /** Never carries the facilitator key: the Jira tab only needs the team name. */

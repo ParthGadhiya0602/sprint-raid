@@ -126,6 +126,12 @@ export class SprintService {
     return (await this.detail(team, sprintId)).stories.filter((s) => s.done);
   }
 
+  /** A retro only looks back at finished work. */
+  async assertDone(team: Team, sprintId: string, storyIds: string[]): Promise<void> {
+    const done = new Set((await this.doneStories(team, sprintId)).map((s) => s.storyId));
+    if (!storyIds.every((id) => done.has(id))) throw new BadRequestError('Only done stories of this sprint can go into its retro');
+  }
+
   async summary(team: Team, sprintId: string): Promise<SprintSummary> {
     return (await this.detail(team, sprintId)).summary;
   }

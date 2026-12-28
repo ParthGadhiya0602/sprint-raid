@@ -12,12 +12,12 @@ export class SessionService {
     private readonly results: ResultRepository,
   ) {}
 
-  create(teamId: string, threshold: number): Promise<{ sessionId: string; code: string }> {
-    return this.insertWithCode(teamId, { kind: 'grooming', threshold });
+  create(teamId: string, threshold: number, storyIds?: string[]): Promise<{ sessionId: string; code: string }> {
+    return this.insertWithCode(teamId, { kind: 'grooming', threshold, storyIds });
   }
 
-  createRetro(teamId: string, sprintId: string): Promise<{ sessionId: string; code: string }> {
-    return this.insertWithCode(teamId, { kind: 'retro', sprintId });
+  createRetro(teamId: string, sprintId: string, storyIds?: string[]): Promise<{ sessionId: string; code: string }> {
+    return this.insertWithCode(teamId, { kind: 'retro', sprintId, storyIds });
   }
 
   private async insertWithCode(teamId: string, opts: Parameters<SessionRepository['insert']>[2]): Promise<{ sessionId: string; code: string }> {

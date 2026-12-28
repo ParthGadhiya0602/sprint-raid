@@ -10,5 +10,5 @@ afterAll(() => container.db.close());
 test('GET /api/health reports db ok', async () => {
   const res = await request(new App(container).express).get('/api/health');
   expect(res.status).toBe(200);
-  expect(res.body).toEqual({ ok: true, db: true });
+  expect(res.body).toEqual({ ok: true, db: true, storyPicks: true });
 });

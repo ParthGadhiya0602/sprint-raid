@@ -11,6 +11,7 @@ export class StoryRoutes {
     this.router.get('/', controller.list);
     this.router.post('/import', controller.importCsv);
     this.router.post('/import-jira', controller.importJira);
+    this.router.post('/order', controller.reorder);
     this.router.get('/export.csv', controller.exportCsv);
   }
 }
