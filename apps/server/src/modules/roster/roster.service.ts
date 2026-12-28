@@ -1,5 +1,5 @@
-import { isUuid } from '../../shared/ids';
-import type { RosterMember, RosterRepository } from './roster.repository';
+import { isUuid } from "../../shared/ids";
+import type { RosterMember, RosterRepository } from "./roster.repository";
 
 export class RosterService {
   constructor(private readonly roster: RosterRepository) {}
@@ -12,7 +12,10 @@ export class RosterService {
     return this.roster.listByTeam(teamId);
   }
 
-  async findMember(teamId: string, memberId: string): Promise<RosterMember | null> {
+  async findMember(
+    teamId: string,
+    memberId: string,
+  ): Promise<RosterMember | null> {
     return isUuid(memberId) ? this.roster.findInTeam(teamId, memberId) : null;
   }
 }
